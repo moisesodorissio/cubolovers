@@ -272,13 +272,23 @@ header{grid-area:topo;display:flex;justify-content:center;height:68px}
 @keyframes piscar{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes brilho{from{background-position:150% 0}to{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){.holo,.holo::after,.palco *{animation:none!important}}
+
+.voa{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;z-index:6;pointer-events:none;font:700 clamp(5rem,16vw,12rem)/1 var(--titulo);white-space:nowrap}
+.voa.numero{-webkit-text-stroke:6px #fff;paint-order:stroke fill;text-shadow:0 10px 0 #0007,0 0 60px currentColor}
+.holo section{animation:sumir .3s 1.2s forwards}
+@keyframes sumir{to{opacity:0}}
+.salto{position:absolute;left:50%;top:68%;translate:-50% -50%;width:min(94vw,900px);text-align:center;color:#fff;pointer-events:none;animation:saltar .8s 1.2s cubic-bezier(.2,1.6,.4,1) both}
+.salto strong{display:block;font:700 clamp(2.6rem,9vw,6.5rem)/1 var(--titulo);color:var(--sol);-webkit-text-stroke:8px #171433;paint-order:stroke fill}
+.salto p{display:inline-block;margin-top:12px;padding:10px 24px;border-radius:99px;background:#171433;border:3px solid var(--sol);font:700 clamp(1.1rem,3vw,2rem) var(--titulo)}
+@keyframes saltar{from{opacity:0;top:80%;transform:scale(.25)}}
+#revela{cursor:default}
 </style>
 </head>
 <body>
 
 <section class="tela" id="inicio">
   <div class="leque"></div>
-  <h1>Cubo Lovers</h1>
+  <h1>Cubo Lovers</h1><small>Versão 3</small>
   <p>Ache os pares. A cada 3 acertos, ganhe um especial 3x3.</p>
   <div class="nivel">Tabuleiro: <button data-grade="4" aria-pressed="true">4 x 4</button><button data-grade="5">5 x 5</button><button data-grade="6">6 x 6</button></div>
   <div class="nivel">Máquina: <button data-nivel="0.25">Fácil</button><button data-nivel="0.55" aria-pressed="true">Médio</button><button data-nivel="0.85">Difícil</button></div>
@@ -378,22 +388,17 @@ function poder(id,depois){
     texto=["Ganhou 1 ponto a mais!","O adversário perde 1 ponto!","O adversário ganha 1 ponto!"][r];
     if(r===0)pontos[eu]++;else if(r===1)tirar();else pontos[outro]++;
   }
-  d.innerHTML=`<p class="chamada">${nome(eu)} ativou um poder</p><article class="holo" style="--f:${DADOS[id][4]}"><header><b>${DADOS[id][0]}</b><small>★ Rara ${numero(id)}</small></header><div class="palco">${arte(id)}</div><section><strong>${PODERES[k][0]}</strong><p>${k===5?"Girando a roleta...":texto}</p></section></article><small>Toque para continuar</small>`;
+  d.innerHTML=`<p class="chamada">${nome(eu)} ativou um poder</p><article class="holo" style="--f:${DADOS[id][4]}"><header><b>${DADOS[id][0]}</b><small>★ Rara ${numero(id)}</small></header><div class="palco">${arte(id)}</div><section><strong>${PODERES[k][0]}</strong><p>${k===5?"Girando a roleta...":texto}</p></section></article><div class="salto"><strong>${PODERES[k][0]}</strong><p>${k===5?"Girando a roleta...":texto}</p></div>`;
   d.hidden=false;tocar([523,784,1047,1319],.12);
-  if(k===5)esperar(1500,()=>{d.querySelector("section p").textContent=texto;tocar([880,1175])});
+  if(k===5)esperar(1500,()=>{d.querySelectorAll("section p,.salto p").forEach(e=>e.textContent=texto);tocar([880,1175])});
   anotar(`${PODERES[k][0]}: ${texto}`);
   const fechar=()=>{
     if(fechado)return;fechado=true;d.hidden=true;
-    if(k===0){
-      const l=cartas.filter(c=>!c.par),ids=embaralhar(l.map(c=>c.id));
-      l.forEach((c,i)=>{c.id=ids[i];c.el.querySelector(".frente").innerHTML=frente(c.id);
-        c.el.animate([{transform:"none"},{transform:"rotate(14deg) scale(.75)"},{transform:"rotate(-14deg)"},{transform:"none"}],900)});
-      memoria.clear();
-    }
-    atualizar();esperar(k===0?1100:400,()=>depois(perde));
+    if(k===0)embaralhamento();else efeito(k,eu,outro);
+    esperar(k===0?2600:1500,()=>atualizar());
+    esperar(k===0?2900:3600,()=>depois(perde));
   };
-  esperar(k===5?5000:4200,fechar);
-  const aberto=Date.now();d.onclick=()=>{if(Date.now()-aberto>(k===5?1800:700))fechar()};
+  esperar(k===5?5200:4400,fechar);
 }
 
 const $=s=>document.querySelector(s);
@@ -437,7 +442,7 @@ function usarEspecial(pos){
   t.innerHTML=`<h2>Especial 3x3!</h2>`;t.hidden=false;tocar([392,523,659,880],.08);
   esperar(1000,()=>{
     t.hidden=true;
-    alvo.forEach(c=>{c.aberta=true;c.el.classList.add("aberta");c.el.setAttribute("aria-label",DADOS[c.id][0]);memoria.set(c,true)});
+    alvo.forEach((c,n)=>{c.el.animate([{filter:"none"},{filter:"brightness(2.2) drop-shadow(0 0 18px #ffcb52)",transform:"scale(1.15)"},{filter:"none"}],{duration:700,delay:n*90});c.aberta=true;c.el.classList.add("aberta");c.el.setAttribute("aria-label",DADOS[c.id][0]);memoria.set(c,true)});
     esperar(2400,()=>{
       let ganhos=0;const achados=[];
       alvo.forEach(c=>{
@@ -473,7 +478,7 @@ function anotar(texto){
 function iniciar(m){
   $("#revela").hidden=true;
   $("#final").hidden=true;
-  modo=m;partida++;abertas=[];pontos=[0,0];carga=[0,0];mirando=false;$("#grade").classList.remove("mira");vez=0;travado=false;memoria=new Map();
+  modo=m;partida++;abertas=[];pontos=[0,0];alvoPontos=[0,0];document.querySelectorAll(".voa").forEach(e=>e.remove());document.querySelectorAll(".placar b").forEach(b=>b.textContent=0);carga=[0,0];mirando=false;$("#grade").classList.remove("mira");vez=0;travado=false;memoria=new Map();
   $("#inicio").hidden=true;$("#jogo").hidden=false;$("#ficha").hidden=true;
   const grade=$("#grade");grade.innerHTML="";
   const sorteadas=embaralhar([...Array(18).keys()]).slice(0,total);
@@ -516,7 +521,7 @@ function atualizar(){
   [0,1].forEach(i=>{
     const p=$("#p"+i);p.classList.toggle("vez",i===vez);
     p.querySelectorAll(".carga i").forEach((q,n)=>q.classList.toggle("on",n<carga[i]));
-    p.querySelector("span").textContent=nome(i);p.querySelector("b").textContent=pontos[i];
+    p.querySelector("span").textContent=nome(i);placar(i);
   });
   const e=$("#especial"),j=modo===1?0:vez,pronto=!maquina()&&carga[j]===3;
   e.disabled=!pronto;
@@ -539,13 +544,60 @@ function acerto(lista){
     esperar(1700,()=>c.el.classList.remove("acertou"));
   });
 }
-function conquista(ganhos=1){
-  const p=$("#premio");
-  const raios=[...Array(12)].map((_,i)=>`<path d="M50 50L46 -8H54Z" fill="#ffc857" opacity=".28" transform="rotate(${i*30} 50 50)"/>`).join("");
-  p.innerHTML=`<div class="astro"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="raios">${raios}</g><path d="M50 10L61 37 90 39 68 58 75 87 50 71 25 87 32 58 10 39 39 37Z" fill="#ffc857" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M50 18L50 50 17 42 41 40Z" fill="#fff6"/></svg></div><strong>${ganhos>1?ganhos+" pares de uma vez!":"Par encontrado!"}</strong><p>+${ganhos} para ${maquina()?"a máquina":nome(vez)}${sequencia>1?`, ${sequencia} seguidos!`:""}</p>`;
-  p.hidden=false;
-  for(let i=0;i<7;i++)esperar(i*280,()=>festejar());
-  esperar(2600,()=>p.hidden=true);
+function conquista(){for(let i=0;i<6;i++)esperar(i*250,()=>festejar())}
+
+let alvoPontos=[0,0];
+// elemento grande que surge no centro e voa até um alvo
+function voar(html,destino,cor,classe=""){
+  const el=document.createElement("div");el.className="voa "+classe;el.innerHTML=html;el.style.color=cor;
+  document.body.append(el);
+  const r=destino.getBoundingClientRect(),dx=r.x+r.width/2-innerWidth/2,dy=r.y+r.height/2-innerHeight/2;
+  el.animate([{transform:"scale(0) rotate(-30deg)",opacity:0},{transform:"scale(1.2)",opacity:1,offset:.2},{transform:"scale(1)",offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:.9}],{duration:1500,easing:"ease-in-out",fill:"forwards"});
+  esperar(1500,()=>el.remove());
+}
+function impacto(el,cor){
+  el.animate([{transform:"none",boxShadow:"none"},{transform:"translateX(-12px) scale(1.08)",boxShadow:`0 0 50px 18px ${cor}`},{transform:"translateX(12px) scale(1.08)"},{transform:"translateX(-8px)",boxShadow:`0 0 40px 10px ${cor}`},{transform:"none",boxShadow:"none"}],{duration:800});
+}
+function placar(i){
+  const delta=pontos[i]-alvoPontos[i];if(!delta)return;
+  alvoPontos[i]=pontos[i];
+  const b=$("#p"+i+" b"),cor=delta>0?"#ffcb52":"#ff4d5e";
+  voar((delta>0?"+":"−")+Math.abs(delta),b,cor,"numero");
+  esperar(1450,()=>{
+    impacto($("#p"+i),cor);
+    for(let n=1;n<=Math.abs(delta);n++)esperar((n-1)*280,()=>{
+      b.textContent=+b.textContent+Math.sign(delta);tocar([delta>0?660+n*110:220]);
+      b.animate([{transform:"translateY(18px) scale(.6)",color:cor},{transform:"scale(1.7)",color:cor},{transform:"none"}],500);
+    });
+  });
+}
+
+// animação própria de cada poder
+function efeito(k,eu,outro){
+  const meu=$("#p"+eu),dele=$("#p"+outro);
+  const lanca=(icone,alvo,cor)=>{voar(icone,alvo,cor);esperar(1400,()=>impacto(alvo,cor))};
+  if(k===1)lanca("✨×2",meu,"#ffcb52");
+  if(k===2)lanca("💥",dele,"#ff4d5e");
+  if(k===3)lanca("🐌",meu,"#9aa0b5");
+  if(k===4)lanca("🚫",dele.querySelector(".carga"),"#ff4d5e");
+  if(k===5)lanca("🎰",meu,"#b388ff");
+  if(k===6){lanca("⚔️",dele,"#ff4d5e");impacto(meu,"#ffcb52")}
+}
+
+// as cartas giram até o centro, trocam de identidade e voltam
+function embaralhamento(){
+  const l=cartas.filter(c=>!c.par),g=$("#grade").getBoundingClientRect();
+  voar("🔀",$("#grade"),"#fff");tocar([330,392,466,554,659,784,932],.18);
+  l.forEach((c,i)=>{
+    const r=c.el.getBoundingClientRect(),dx=g.x+g.width/2-r.x-r.width/2,dy=g.y+g.height/2-r.y-r.height/2;
+    const brilho=`0 0 30px 10px hsl(${i*47%360} 100% 65%)`;
+    c.el.animate([{transform:"none",boxShadow:"none"},{transform:`translate(${dx*.6-dy*.5}px,${dy*.6+dx*.5}px) rotate(200deg) scale(1.1)`,boxShadow:brilho,offset:.3},{transform:`translate(${dx}px,${dy}px) rotate(540deg) scale(.8)`,boxShadow:brilho,offset:.55},{transform:"rotate(720deg)",boxShadow:"none"}],{duration:2200,easing:"ease-in-out",delay:i*12});
+  });
+  esperar(1200,()=>{
+    const ids=embaralhar(l.map(c=>c.id));
+    l.forEach((c,i)=>{c.id=ids[i];c.el.querySelector(".frente").innerHTML=frente(c.id)});
+    memoria.clear();festejar($("#grade"));
+  });
 }
 
 function virar(c){
@@ -699,7 +751,7 @@ botao.onpointerup=botao.onpointerleave=botao.onpointercancel=soltar;
 botao.onkeydown=e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat){e.preventDefault();segurar()}};
 botao.onkeyup=botao.onblur=soltar;
 botao.oncontextmenu=e=>e.preventDefault();
-$("#menu").onclick=()=>{partida++;soltar();$("#revela").hidden=true;$("#final").hidden=true;$("#poder").hidden=true;document.body.classList.remove("jogando");$("#aviso").hidden=true;$("#turno").hidden=$("#premio").hidden=true;$("#jogo").hidden=true;$("#ficha").hidden=true;$("#inicio").hidden=false};
+$("#menu").onclick=()=>{partida++;soltar();document.querySelectorAll(".voa").forEach(e=>e.remove());$("#revela").hidden=true;$("#final").hidden=true;$("#poder").hidden=true;document.body.classList.remove("jogando");$("#aviso").hidden=true;$("#turno").hidden=$("#premio").hidden=true;$("#jogo").hidden=true;$("#ficha").hidden=true;$("#inicio").hidden=false};
 </script>
 </body>
 </html>
