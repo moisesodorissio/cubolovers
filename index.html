@@ -462,6 +462,14 @@ function usarEspecial(pos){
 
 const feitos=()=>cartas.filter(c=>c.par&&c.id>=0).length/2;
 
+// ata: guarda só as 5 últimas linhas
+function anotar(texto){
+  const li=document.createElement("li");li.textContent=texto;
+  li.style.setProperty("--cor",vez?"var(--p2)":"var(--p1)");
+  $("#ata").append(li);
+  while($("#ata").children.length>5)$("#ata").firstChild.remove();
+}
+
 function iniciar(m){
   $("#revela").hidden=true;
   $("#final").hidden=true;
